@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DIGITAL EBOOK WITH NATTY</title>
 <style>
-:root{--bg:#f3f7ff;--card:#fff;--ink:#14233b;--mut:#5b6b82;--ln:#d6e0f0;--ac:#1d4ed8;--on:#fff;--hd:#0f2a5c;--hdt:#fff;--hl:#fbbf24}
+:root{--bg:#f6f8fc;--card:#fff;--ink:#16213a;--mut:#5b6478;--ln:#dbe2f0;--ac:#1f5fbf;--on:#fff;--hd:#123a7a;--hdt:#fff;--hl:#ffd666}
 *{box-sizing:border-box}body{margin:0;font:15px/1.5 Georgia,'Times New Roman',serif;background:var(--bg);color:var(--ink)}
 button,input,select,textarea{font:inherit}a{color:var(--ac)}
 header{position:sticky;top:0;z-index:5;background:var(--hd);color:var(--hdt);padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 header h1{margin:0;font-size:21px;letter-spacing:.06em;color:var(--hl);cursor:pointer}
-header input{flex:1;min-width:140px;margin:0;border-radius:20px}
+header input{color:#16213a;background:#fff;flex:1;min-width:140px;margin:0;border-radius:20px}
 .btn{background:var(--ac);color:var(--on);border:0;padding:9px 16px;border-radius:8px;font-weight:700;cursor:pointer}
 .btn.alt{background:transparent;color:var(--ink);border:1px solid var(--ln)}
 .wrap{max-width:1100px;margin:0 auto;padding:16px}
@@ -29,16 +29,50 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
 footer{text-align:center;padding:24px;color:var(--mut);font-size:13px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </style></head><body>
-<header><h1 onclick="location.hash=''">DIGITAL EBOOK WITH NATTY</h1><input id="q" placeholder="Search products" oninput="draw()"><button class="btn alt" style="color:var(--hdt)" onclick="location.hash='#aff'">Natty Affiliates</button></header>
+<header><h1 onclick="location.hash=''">DIGITAL EBOOK WITH NATTY</h1><input id="q" placeholder="Search ebooks" oninput="draw()"><button class="btn alt" style="color:var(--hdt)" onclick="location.hash='#aff'">Natty Affiliates</button></header>
 <div class="wrap" id="app"></div><div id="ov"></div><footer id="ft"></footer>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const C={"key": "ebook", "name": "DIGITAL EBOOK WITH NATTY", "pw": "natty2026", "ebook": true, "after": "Your ebook is sent to you on WhatsApp after payment is confirmed.", "seed": {"cats": ["Business", "Education"], "affs": [], "orders": [], "set": {"pay": "Bank: (add your bank name)\nAccount number: (add your account number)\nAccount name: (add your account name)", "phone": "2348141812936", "lo": 10, "hi": 15, "split": 7000, "team": 3, "rules": "Earn a commission on every confirmed sale made through your link. Sales are confirmed by the owner after payment. Team members you recruit earn for you through the team percentage."}, "products": [{"name": "Start Your Online Business", "price": 6000, "cat": "Business", "imgs": [], "colors": [], "sizes": [], "prev": "Chapter 1: Choosing what to sell. (Replace this with your real free preview.)", "det": "Pages: 40\nFormat: PDF", "desc": "Sample ebook. Replace it from the owner dashboard.", "reviews": [], "pct": null}, {"name": "Master Digital Marketing", "price": 12000, "cat": "Education", "imgs": [], "colors": [], "sizes": [], "prev": "Chapter 1: How online attention works. (Replace this.)", "det": "Pages: 90\nFormat: PDF", "desc": "Sample ebook. Replace it from the owner dashboard.", "reviews": [], "pct": null}]}};
+const C={"key": "ebook", "name": "DIGITAL EBOOK WITH NATTY", "ebook": true, "after": "After paying, send your order and payment receipt on WhatsApp. We will confirm and send your ebook there.", "seed": {"cats": ["JAMB", "Other ebooks"], "affs": [], "orders": [], "set": {"pay": "Bank: (add your bank name)\nAccount number: (add your account number)\nAccount name: (add your account name)", "phone": "2348141812936", "lo": 10, "hi": 15, "split": 7000, "team": 2, "rules": "Earn a commission on every confirmed sale made through your link. Sales are confirmed by the owner after payment. Team members you recruit earn for you through the team percentage."}, "products": [{"name": "JAMB Use of English", "price": 5000, "cat": "JAMB", "imgs": [], "colors": [], "sizes": [], "prev": "Add your free preview here.", "det": "Subject: Use of English", "desc": "Sample. Replace it from the owner dashboard.", "reviews": [], "pct": null}]}};
 const $=s=>document.querySelector(s),N=n=>'₦'+Number(n||0).toLocaleString(),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='data_'+C.key,stars=r=>'★'.repeat(Math.round(r))+'☆'.repeat(5-Math.round(r)),avg=p=>{const a=p.reviews||[];return a.length?a.reduce((s,x)=>s+ +x.s,0)/a.length:0};
 let D=null,cat='All',sel={},ref=new URLSearchParams(location.search).get('ref');
 if(ref)localStorage.setItem('ref_'+C.key,ref);ref=(localStorage.getItem('ref_'+C.key)||'').replace(/[^\w-]/g,'');
-const save=()=>{localStorage[KEY]=JSON.stringify(D)};
-async function load(){let d=null;try{const r=await fetch('data_'+C.key+'.json?'+Date.now());if(r.ok)d=await r.json()}catch(e){}D=d||C.seed;route()}
+/* ---------- Firebase ---------- */
+const OWNER='N3BHjfHM9mbYajYpAAxgpkDkmtW2';
+firebase.initializeApp({apiKey:"AIzaSyCghmvfYYBx7fvPGneMvc9oOAAGBU4f_gU",authDomain:"natty-store-f36ef.firebaseapp.com",projectId:"natty-store-f36ef",storageBucket:"natty-store-f36ef.firebasestorage.app",messagingSenderId:"233138331762",appId:"1:233138331762:web:230ee6e553b38a8ab6a2eb"});
+const auth=firebase.auth(),db=firebase.firestore();
+let last={},cloud=false,online=false;
+const isOwner=()=>auth.currentUser?.uid===OWNER;
+const newId=()=>db.collection('products').doc().id;
+function docs(){const m={};
+ D.products.forEach((p,i)=>{p.id=p.id||newId();p.ord=i;m['eb_products/'+p.id]=p});
+ m['eb_categories/main']={list:D.cats};m['eb_settings/main']=D.set;
+ D.affs.forEach(a=>{if(!a.code)return;m['eb_affiliates/'+a.code]=a;
+  const mine=D.orders.filter(o=>o.aff==a.code),subs=D.affs.filter(x=>x.parent==a.code),team=D.orders.filter(o=>subs.some(x=>x.code==o.aff));
+  m['eb_affstats/'+a.code]={name:a.name,sales:mine.length,direct:mine.reduce((t,o)=>t+o.amt*rt(o)/100,0),members:subs.length,team:team.reduce((t,o)=>t+o.amt*D.set.team/100,0)}});
+ D.orders.forEach(o=>{o.id=o.id||newId();m['eb_orders/'+o.id]=o});
+ return m}
+function save(){if(!isOwner()||!online)return;const m=docs(),jobs=[];
+ for(const k in m){const j=JSON.stringify(m[k]);if(last[k]!==j)jobs.push(db.doc(k).set(JSON.parse(j)).then(()=>{last[k]=j}))}
+ for(const k in last)if(!(k in m))jobs.push(db.doc(k).delete().then(()=>{delete last[k]}));
+ Promise.all(jobs).then(()=>{cloud=true}).catch(e=>alert('Could not save online: '+e.message))}
+const list=async n=>(await db.collection(n).get()).docs.map(d=>d.data());
+async function fallback(){try{if(isOwner()&&localStorage[KEY])return JSON.parse(localStorage[KEY])}catch(e){}
+ try{const r=await fetch('data_'+C.key+'.json?'+Date.now());if(r.ok)return await r.json()}catch(e){}return JSON.parse(JSON.stringify(C.seed))}
+async function load(){last={};online=false;
+ try{const [st,ct,pr]=await Promise.all([db.doc('eb_settings/main').get({source:'server'}),db.doc('eb_categories/main').get(),list('eb_products')]);
+  cloud=st.exists;
+  if(cloud){D={set:st.data(),cats:ct.data()?.list||[],products:pr.sort((a,b)=>a.ord-b.ord),affs:[],orders:[]};
+   if(isOwner()){[D.affs,D.orders]=await Promise.all([list('eb_affiliates'),list('eb_orders')]);D.orders.sort((a,b)=>a.d<b.d?-1:1);
+    for(const [k,v] of Object.entries(docs()))last[k]=JSON.stringify(v)}
+  }else D=await fallback();
+  online=true;
+  if(!cloud&&isOwner())save();
+ }catch(e){console.error(e);D=await fallback()}
+ route()}
 addEventListener('hashchange',()=>{closeM();route()});
 function route(){const h=location.hash;h=='#admin'?admin():h=='#aff'?aff():h.startsWith('#join')?join():shop();
  $('#ft').innerHTML=`© ${new Date().getFullYear()} ${E(C.name)} · <a href="https://wa.me/${E(D.set.phone)}">WhatsApp us</a> · <a href="#admin">Owner</a>`}
@@ -64,26 +98,30 @@ function sendOrder(t){const p=D.products[sel.i],n=$('#cn').value.trim(),ph=$('#c
 /* ---------- affiliates ---------- */
 const rt=o=>{const p=D.products.find(x=>x.name==o.item);return p?.pct??(o.amt>D.set.split?D.set.hi:D.set.lo)};
 function aff(){$('#app').innerHTML=`<h2>Natty Affiliates</h2><p class=mut>Enter your affiliate code to see your links and earnings.</p><input id=ac placeholder="Your code" value="${E(localStorage['ac_'+C.key]||'')}"><button class=btn onclick="affShow()">Open dashboard</button><div id=ad></div><hr><p>New here? <a href="#join">Apply to become an affiliate</a></p>`;if(localStorage['ac_'+C.key])affShow()}
-function affShow(){const c=$('#ac').value.trim().toUpperCase(),a=D.affs.find(x=>x.code==c);if(!a)return $('#ad').innerHTML='<p>Code not found. Ask the owner to add you.</p>';
- localStorage['ac_'+C.key]=c;const base=location.origin+location.pathname,mine=D.orders.filter(o=>o.aff==c),subs=D.affs.filter(x=>x.parent==c),team=D.orders.filter(o=>subs.some(s=>s.code==o.aff));
- const d=mine.reduce((s,o)=>s+o.amt*rt(o)/100,0),t=team.reduce((s,o)=>s+o.amt*D.set.team/100,0);
- $('#ad').innerHTML=`<h3>Hi ${E(a.name)}</h3><div>Your product link:<div class=box>${E(base)}?ref=${E(c)}</div></div><div>Link to recruit your team:<div class=box>${E(base)}#join=${E(c)}</div></div><p><b>Direct earnings:</b> ${N(d)} from ${mine.length} sales<br><b>Team earnings:</b> ${N(t)} from ${subs.length} team members (${D.set.team}%)<br><b>Total:</b> ${N(d+t)}</p><h4>Rules</h4><div class=box>${E(D.set.rules)}</div>`}
+async function affShow(){const c=$('#ac').value.trim().toUpperCase().replace(/[^\w-]/g,'');let a=null;
+ try{if(c)a=(await db.doc('eb_affstats/'+c).get()).data()}catch(e){return $('#ad').innerHTML='<p>Could not load. Check your internet and try again.</p>'}
+ if(!a)return $('#ad').innerHTML='<p>Code not found. Ask the owner to add you.</p>';
+ localStorage['ac_'+C.key]=c;const base=location.origin+location.pathname;
+ $('#ad').innerHTML=`<h3>Hi ${E(a.name)}</h3><div>Your product link:<div class=box>${E(base)}?ref=${E(c)}</div></div><div>Link to recruit your team:<div class=box>${E(base)}#join=${E(c)}</div></div><p><b>Direct earnings:</b> ${N(a.direct)} from ${a.sales} sales<br><b>Team earnings:</b> ${N(a.team)} from ${a.members} team members (${D.set.team}%)<br><b>Total:</b> ${N(a.direct+a.team)}</p><h4>Rules</h4><div class=box>${E(D.set.rules)}</div>`}
 function join(){const p=(location.hash.split('=')[1]||'').replace(/[^\w-]/g,'');$('#app').innerHTML=`<h2>Join Natty Affiliates</h2>${p?`<p class=mut>Invited by ${E(p)}</p>`:''}<input id=jn placeholder="Your name"><input id=jp placeholder="Your WhatsApp number"><button class=btn onclick="jsend('${p}')">Send application on WhatsApp</button>`}
 function jsend(p){const n=$('#jn').value.trim(),ph=$('#jp').value.trim();if(!n||!ph)return alert('Enter your name and WhatsApp number.');
  open('https://wa.me/'+D.set.phone+'?text='+encodeURIComponent(`Affiliate application\nName: ${n}\nWhatsApp: ${ph}${p?'\nInvited by: '+p:''}`))}
 /* ---------- owner dashboard ---------- */
-function admin(){if(!sessionStorage.adm){if(prompt('Owner password')!==C.pw){location.hash='';return}sessionStorage.adm=1}
- try{if(localStorage[KEY])D=JSON.parse(localStorage[KEY])}catch(e){}adm('p')}
+function admin(){
+ if(!isOwner()){$('#app').innerHTML=`<h2>Owner login</h2><input id=em type=email placeholder="Email"><input id=pw type=password placeholder="Password"><button class=btn onclick="login()">Log in</button>`;return}
+ if(!online){$('#app').innerHTML='<p>Cannot reach the database. Check your internet and refresh.</p>';return}
+ adm('p')}
+function login(){auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>alert('Login failed: '+e.message))}
 const F=(id,l,v='',t='')=>`<label class=mut>${l}</label>`+(t?`<textarea id=f_${id} rows=3>${E(v)}</textarea>`:`<input id=f_${id} value="${E(v)}">`),g=k=>($('#f_'+k)?.value||'').trim();
-function adm(t){const T={p:'Products',a:'Affiliates',o:'Orders',s:'Settings',x:'Publish'};
+function adm(t){const T={p:'Products',a:'Affiliates',o:'Orders',s:'Settings',x:'Backup'};
  let h=`<div class=tabs>${Object.keys(T).map(k=>`<button class="btn ${k==t?'':'alt'}" onclick="adm('${k}')">${T[k]}</button>`).join('')}</div>`;
  if(t=='p')h+=`<button class=btn onclick="edit(-1)">+ Add product</button><table>${D.products.map((p,i)=>`<tr><td>${E(p.name)}</td><td>${N(p.price)}</td><td><a href=# onclick="edit(${i});return false">Edit</a> <a href=# onclick="if(confirm('Delete this product?')){D.products.splice(${i},1);save();adm('p')}return false">Delete</a></td></tr>`).join('')}</table>`;
  if(t=='a')h+=F('ac','Code (e.g. NAT01)')+F('an','Name')+F('ap','Parent code (leave blank if none)')+`<button class=btn onclick="D.affs.push({code:g('ac').toUpperCase(),name:g('an'),parent:g('ap').toUpperCase()});save();adm('a')">Add affiliate</button><table>${D.affs.map((a,i)=>`<tr><td>${E(a.code)}</td><td>${E(a.name)}</td><td>${E(a.parent||'')}</td><td><a href=# onclick="D.affs.splice(${i},1);save();adm('a');return false">Remove</a></td></tr>`).join('')}</table>`;
  if(t=='o')h+=`<p class=mut>Record each confirmed sale so affiliate earnings are calculated.</p><select id=f_oi onchange="$('#f_oa').value=(D.products.find(p=>p.name==this.value)||{}).price||''"><option value="">Choose product</option>${D.products.map(p=>`<option>${E(p.name)}</option>`).join('')}</select>`+F('oa','Amount (₦)')+F('of','Affiliate code (optional)')+`<button class=btn onclick="D.orders.push({d:new Date().toISOString().slice(0,10),item:g('oi'),amt:+g('oa')||0,aff:g('of').toUpperCase()});save();adm('o')">Record sale</button><table>${D.orders.map((o,i)=>`<tr><td>${o.d}</td><td>${E(o.item)}</td><td>${N(o.amt)}</td><td>${E(o.aff||'')} ${o.aff?N(o.amt*rt(o)/100):''}</td><td><a href=# onclick="D.orders.splice(${i},1);save();adm('o');return false">x</a></td></tr>`).join('')}</table>`;
  if(t=='s'){const s=D.set;h+=F('sp','Payment details shown to customers (bank, account number, account name)',s.pay,1)+F('sph','Business WhatsApp number with country code, digits only',s.phone)+F('slo','Commission % (lower price tier)',s.lo)+F('shi','Commission % (higher price tier)',s.hi)+F('ssp','Higher tier starts above price (₦)',s.split)+F('ste','Team override % paid to the person who recruited',s.team)+F('sru','Affiliate rules (shown on their dashboard)',s.rules,1)+F('sc','Categories (comma separated)',D.cats.join(', '))+`<button class=btn onclick="saveS()">Save settings</button>`}
- if(t=='x')h+=`<p>1. Tap <b>Download data file</b>.<br>2. Upload it to your website folder next to this page, named <b>data_${C.key}.json</b>, replacing the old one.<br>3. Customers see your changes straight away.</p><button class=btn onclick="dl()">Download data file</button><p class=mut>Restore from a saved file:</p><input type=file accept=.json onchange="imp(this)">`;
+ if(t=='x')h+=`<p>Your changes save online automatically.</p><button class=btn onclick="dl()">Download backup</button><p class=mut>Restore from a saved file:</p><input type=file accept=.json onchange="imp(this)"><p><button class="btn alt" onclick="auth.signOut()">Log out</button></p>`;
  $('#app').innerHTML=h}
-function saveS(){const s=D.set;s.pay=g('sp');s.phone=g('sph').replace(/\D/g,'');s.lo=+g('slo');s.hi=+g('shi');s.split=+g('ssp');s.team=+g('ste');s.rules=g('sru');D.cats=g('sc').split(',').map(x=>x.trim()).filter(Boolean);save();alert('Saved. Go to Publish to put it online.')}
+function saveS(){const s=D.set;s.pay=g('sp');s.phone=g('sph').replace(/\D/g,'');s.lo=+g('slo');s.hi=+g('shi');s.split=+g('ssp');s.team=+g('ste');s.rules=g('sru');D.cats=g('sc').split(',').map(x=>x.trim()).filter(Boolean);save();alert('Settings saved.')}
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='data_'+C.key+'.json';a.click()}
 function imp(el){const r=new FileReader;r.onload=()=>{D=JSON.parse(r.result);save();adm('p')};r.readAsText(el.files[0])}
 function edit(i){const p=i<0?{}:D.products[i];
@@ -91,6 +129,6 @@ function edit(i){const p=i<0?{}:D.products[i];
 function up(el){[...el.files].forEach(f=>{const r=new FileReader;r.onload=()=>{const im=new Image;im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const t=$('#f_imgs');t.value+=(t.value?'\n':'')+c.toDataURL('image/jpeg',.7)};im.src=r.result};r.readAsDataURL(f)})}
 function savep(i){const L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean),CS=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
  const p={name:g('name'),price:+g('price')||0,cat:g('cat')||'General',imgs:L(g('imgs')),colors:CS(g('colors')),sizes:CS(g('sizes')),prev:g('prev'),det:g('det'),desc:g('desc'),pct:g('pct')===''?null:+g('pct'),reviews:L(g('rev')).map(l=>{const[a,b,...c]=l.split('|');return{n:a,s:+b||5,t:c.join('|')}})};
- if(!p.name)return alert('Enter a product name.');if(!D.cats.includes(p.cat))D.cats.push(p.cat);i<0?D.products.push(p):D.products[i]=p;save();closeM();adm('p')}
-load();
+ if(!p.name)return alert('Enter a product name.');if(!D.cats.includes(p.cat))D.cats.push(p.cat);if(i>=0)p.id=D.products[i].id;i<0?D.products.push(p):D.products[i]=p;save();closeM();adm('p')}
+auth.onAuthStateChanged(()=>{closeM();load()});
 </script></body></html>
