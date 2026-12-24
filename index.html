@@ -37,8 +37,8 @@ footer{text-align:center;padding:24px;color:var(--mut);font-size:13px}
 <script>
 const C={"key": "natty", "name": "NATTY STORE", "ebook": false, "after": "After paying, your order goes to us on WhatsApp. Send your payment receipt there and we will confirm and ship.", "seed": {"cats": ["Shoes", "Watches", "Phones", "Clothing"], "affs": [], "orders": [], "set": {"pay": "Bank: (add your bank name)\nAccount number: (add your account number)\nAccount name: (add your account name)", "phone": "2348141812936", "lo": 5, "hi": 5, "split": 999999999, "team": 2, "rules": "Earn a commission on every confirmed sale made through your link. Sales are confirmed by the owner after payment. Team members you recruit earn for you through the team percentage."}, "products": [{"name": "Classic Leather Sneakers", "price": 25000, "cat": "Shoes", "imgs": [], "colors": ["Black", "White"], "sizes": ["40", "41", "42", "43", "44"], "det": "Material: Leather\nSole: Rubber", "desc": "Sample product. Replace it from the owner dashboard.", "reviews": [{"n": "Ada", "s": 5, "t": "Very comfortable."}], "pct": null}, {"name": "Gold Edition Watch", "price": 45000, "cat": "Watches", "imgs": [], "colors": ["Gold", "Silver"], "sizes": [], "det": "Strap: Stainless steel\nWater resistant: Yes", "desc": "Sample product. Replace it from the owner dashboard.", "reviews": [], "pct": null}]}};
 const $=s=>document.querySelector(s),N=n=>'₦'+Number(n||0).toLocaleString(),E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const KEY='data_'+C.key,stars=r=>'★'.repeat(Math.round(r))+'☆'.repeat(5-Math.round(r)),avg=p=>{const a=p.reviews||[];return a.length?a.reduce((s,x)=>s+ +x.s,0)/a.length:0};
-let D=null,cat='All',sel={},ref=new URLSearchParams(location.search).get('ref');
+const KEY='data_'+C.key,stars=r=>'★'.repeat(Math.round(r))+'☆'.repeat(5-Math.round(r)),revs=k=>R.filter(x=>x.book===k&&x.ok).sort((a,b)=>b.d-a.d),avg=p=>{const a=revs(p.id);return a.length?a.reduce((s,x)=>s+ +x.s,0)/a.length:0};
+let R=[],D=null,cat='All',sel={},ref=new URLSearchParams(location.search).get('ref');
 if(ref)localStorage.setItem('ref_'+C.key,ref);ref=(localStorage.getItem('ref_'+C.key)||'').replace(/[^\w-]/g,'');
 /* ---------- Firebase ---------- */
 const OWNER='N3BHjfHM9mbYajYpAAxgpkDkmtW2';
@@ -54,6 +54,7 @@ function docs(){const m={};
   const mine=D.orders.filter(o=>o.aff==a.code),subs=D.affs.filter(x=>x.parent==a.code),team=D.orders.filter(o=>subs.some(x=>x.code==o.aff));
   m['affstats/'+a.code]={name:a.name,sales:mine.length,direct:mine.reduce((t,o)=>t+o.amt*rt(o)/100,0),members:subs.length,team:team.reduce((t,o)=>t+o.amt*D.set.team/100,0)}});
  D.orders.forEach(o=>{o.id=o.id||newId();m['orders/'+o.id]=o});
+ (D.vendors||[]).forEach(v=>{m['vendors/'+v.id]=v;m['vendorstats/'+v.code]={name:v.name,pct:v.pct,...vsum(v)}});
  return m}
 function save(){if(!isOwner()||!online)return;const m=docs(),jobs=[];
  for(const k in m){const j=JSON.stringify(m[k]);if(last[k]!==j)jobs.push(db.doc(k).set(JSON.parse(j)).then(()=>{last[k]=j}))}
@@ -65,29 +66,31 @@ async function fallback(){try{if(isOwner()&&localStorage[KEY])return JSON.parse(
 async function load(){last={};online=false;
  try{const [st,ct,pr]=await Promise.all([db.doc('settings/main').get({source:'server'}),db.doc('categories/main').get(),list('products')]);
   cloud=st.exists;
-  if(cloud){D={set:st.data(),cats:ct.data()?.list||[],products:pr.sort((a,b)=>a.ord-b.ord),affs:[],orders:[]};
-   if(isOwner()){[D.affs,D.orders]=await Promise.all([list('affiliates'),list('orders')]);D.orders.sort((a,b)=>a.d<b.d?-1:1);
+  if(cloud){D={set:st.data(),cats:ct.data()?.list||[],products:pr.sort((a,b)=>a.ord-b.ord),affs:[],orders:[],vendors:[]};
+   if(isOwner()){[D.affs,D.orders,D.vendors]=await Promise.all([list('affiliates'),list('orders'),list('vendors')]);D.orders.sort((a,b)=>a.d<b.d?-1:1);
     for(const [k,v] of Object.entries(docs()))last[k]=JSON.stringify(v)}
   }else D=await fallback();
+  D.vendors=D.vendors||[];
   online=true;
+  try{const q=db.collection('reviews');R=(await (isOwner()?q:q.where('ok','==',true)).get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){R=[]}
   if(!cloud&&isOwner())save();
  }catch(e){console.error(e);D=await fallback()}
  route()}
 addEventListener('hashchange',()=>{closeM();route()});
-function route(){const h=location.hash;h=='#admin'?admin():h=='#aff'?aff():h.startsWith('#join')?join():shop();
- $('#ft').innerHTML=`© ${new Date().getFullYear()} ${E(C.name)} · <a href="https://wa.me/${E(D.set.phone)}">WhatsApp us</a> · <a href="#admin">Owner</a>`}
+function route(){const h=location.hash;h=='#admin'?admin():h=='#aff'?aff():h.startsWith('#join')?join():h=='#reviews'?storeRev():h=='#vendor'?vend():shop();
+ $('#ft').innerHTML=`© ${new Date().getFullYear()} ${E(C.name)} · <a href="https://wa.me/${E(D.set.phone)}">WhatsApp us</a> · <a href="#reviews">Rate our store</a> · <a href="#vendor">Vendors</a> · <a href="#admin">Owner</a>`}
 function modal(h){$('#ov').innerHTML=`<div class=ov onclick="if(event.target==this)closeM()"><div class=md><button class=x onclick=closeM()>×</button>${h}</div></div>`}
 function closeM(){$('#ov').innerHTML=''}
 /* ---------- storefront ---------- */
 function setCat(i){cat=['All',...D.cats][i];shop()}
-function shop(){$('#app').innerHTML=`<div class=chips>${['All',...D.cats].map((c,i)=>`<span class="chip ${c==cat?'on':''}" onclick="setCat(${i})">${E(c)}</span>`).join('')}</div><div class=grid id=g></div>`;draw()}
+function shop(){$('#app').innerHTML=`<div class=chips>${['All',...D.cats].map((c,i)=>`<span class="chip ${c==cat?'on':''}" onclick="setCat(${i})">${E(c)}</span>`).join('')}</div><div class=grid id=g></div><p><button class=btn onclick="location.hash='#reviews'">★ Rate our store</button></p>`;draw()}
 function draw(){const g=$('#g');if(!g)return;const q=($('#q').value||'').toLowerCase();
  const L=D.products.filter(p=>(cat=='All'||p.cat==cat)&&(p.name+' '+p.cat).toLowerCase().includes(q));
- g.innerHTML=L.map(p=>{const i=D.products.indexOf(p),r=avg(p),u=p.imgs?.[0];return `<div class=card onclick="view(${i})"><div class=img style="${u?`background-image:url('${E(u)}')`:''}">${u?'':E(p.name[0])}</div><div class=b>${E(p.name)}<div class=pr>${N(p.price)}</div>${r?`<div class=st>${stars(r)} <span class=mut>(${p.reviews.length})</span></div>`:''}</div></div>`}).join('')||'<p class=mut>No products here yet.</p>'}
+ g.innerHTML=L.map(p=>{const i=D.products.indexOf(p),r=avg(p),u=p.imgs?.[0];return `<div class=card onclick="view(${i})"><div class=img style="${u?`background-image:url('${E(u)}')`:''}">${u?'':E(p.name[0])}</div><div class=b>${E(p.name)}<div class=pr>${N(p.price)}</div>${r?`<div class=st>${stars(r)} <span class=mut>(${revs(p.id).length})</span></div>`:''}</div></div>`}).join('')||'<p class=mut>No products here yet.</p>'}
 function pick(k,el){[...el.parentNode.children].forEach(x=>x.classList.remove('on'));el.classList.add('on');sel[k]=el.textContent}
 function view(i){const p=D.products[i],r=avg(p),im=p.imgs||[];sel={i,q:1,c:'',z:''};
  const op=(a,k,l)=>a?.length?`<b>${l}</b><div>${a.map(v=>`<span class=opt onclick="pick('${k}',this)">${E(v)}</span>`).join('')}</div>`:'';
- modal(`<div class=img id=mi style="${im[0]?`background-image:url('${E(im[0])}')`:''}">${im[0]?'':E(p.name[0])}</div><div class=thumbs>${im.map(u=>`<div style="background-image:url('${E(u)}')" onclick="$('#mi').style.backgroundImage=this.style.backgroundImage"></div>`).join('')}</div><h2 style="margin:6px 0">${E(p.name)}</h2><div class=pr style="font-size:22px">${N(p.price)}</div>${r?`<div class=st>${stars(r)} ${r.toFixed(1)} (${p.reviews.length})</div>`:''}<p>${E(p.desc)}</p>${op(p.colors,'c','Colour')}${op(p.sizes,'z','Size')}${p.det?`<h4>Details</h4>${p.det.split('\n').map(l=>`<div class=mut>${E(l)}</div>`).join('')}`:''}${p.prev?`<h4>Free preview</h4><div class=box>${E(p.prev)}</div>`:''}${C.ebook?'':`<p>Quantity <input type=number min=1 value=1 style="width:80px" oninput="sel.q=+this.value||1"></p>`}<button class=btn style="width:100%;margin:10px 0" onclick="checkout()">${C.ebook?'Buy this ebook':'Order now'}</button>${(p.reviews||[]).length?`<h4>Reviews</h4>${p.reviews.map(x=>`<div><b>${E(x.n)}</b> <span class=st>${stars(x.s)}</span><br>${E(x.t)}</div>`).join('<hr>')}`:''}`)}
+ modal(`<div class=img id=mi style="${im[0]?`background-image:url('${E(im[0])}')`:''}">${im[0]?'':E(p.name[0])}</div><div class=thumbs>${im.map(u=>`<div style="background-image:url('${E(u)}')" onclick="$('#mi').style.backgroundImage=this.style.backgroundImage"></div>`).join('')}</div><h2 style="margin:6px 0">${E(p.name)}</h2><div class=pr style="font-size:22px">${N(p.price)}</div>${r?`<div class=st>${stars(r)} ${r.toFixed(1)} (${revs(p.id).length} ratings)</div>`:''}<p>${E(p.desc)}</p>${op(p.colors,'c','Colour')}${op(p.sizes,'z','Size')}${p.det?`<h4>Details</h4>${p.det.split('\n').map(l=>`<div class=mut>${E(l)}</div>`).join('')}`:''}${p.prev?`<h4>Free preview</h4><div class=box>${E(p.prev)}</div>`:''}${C.ebook?'':`<p>Quantity <input type=number min=1 value=1 style="width:80px" oninput="sel.q=+this.value||1"></p>`}<button class=btn style="width:100%;margin:10px 0" onclick="checkout()">${C.ebook?'Buy this ebook':'Order now'}</button><h4>Customer reviews</h4>${revList(p.id)}${revForm(p.id,'Rate this product','Add a photo of you wearing it (optional)')}`)}
 function checkout(){const p=D.products[sel.i];
  if(p.colors?.length&&!sel.c)return alert('Choose a colour first.');if(p.sizes?.length&&!sel.z)return alert('Choose a size first.');
  const t=p.price*sel.q;
@@ -95,6 +98,32 @@ function checkout(){const p=D.products[sel.i];
 function sendOrder(t){const p=D.products[sel.i],n=$('#cn').value.trim(),ph=$('#cp').value.trim();if(!n||!ph)return alert('Enter your name and WhatsApp number.');
  const m=`New order\nItem: ${p.name}${sel.c?'\nColour: '+sel.c:''}${sel.z?'\nSize: '+sel.z:''}\nQty: ${sel.q}\nTotal: ${N(t)}\nName: ${n}\nWhatsApp: ${ph}${ref?'\nRef: '+ref:''}`;
  open('https://wa.me/'+D.set.phone+'?text='+encodeURIComponent(m))}
+/* ---------- reviews ---------- */
+function revList(k){return revs(k).map(x=>`<div style="margin:8px 0"><b>${E(x.n)}</b> <span class=st>${stars(x.s)}</span><br>${E(x.t)}${x.img?`<img src="${E(x.img)}" alt="Customer photo" style="display:block;max-width:100%;margin-top:6px;border-radius:8px">`:''}</div>`).join('<hr>')||'<p class=mut>No reviews yet. Be the first.</p>'}
+function revForm(k,title,photo){return `<h4>${title}</h4><select id=rs><option value="">Choose stars</option>${[5,4,3,2,1].map(n=>`<option value=${n}>${stars(n)}</option>`).join('')}</select><input id=rn maxlength=40 placeholder="Your name"><textarea id=rt maxlength=500 rows=3 placeholder="Your comment"></textarea><label class=mut>${photo}</label><input type=file id=ri accept="image/*"><button class=btn data-k="${E(k)}" onclick="addRev(this)">Send review</button>`}
+const shrink=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image;im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.6))};im.onerror=no;im.src=u});
+async function addRev(btn){const s=+$('#rs').value,n=$('#rn').value.trim(),t=$('#rt').value.trim(),f=$('#ri').files?.[0];
+ if(!s||!n)return alert('Choose your stars and enter your name.');btn.disabled=true;
+ try{const x={book:btn.dataset.k,n,s,t,d:Date.now(),ok:false};if(f)x.img=await shrink(f);await db.collection('reviews').add(x);btn.textContent='Sent';alert('Thank you! Your review will show once the store owner approves it.')}
+ catch(e){btn.disabled=false;alert('Could not send your review. Try again, or try a different photo.')}}
+function storeRev(){const L=revs('_store'),a=L.length?L.reduce((t,x)=>t+x.s,0)/L.length:0;
+ $('#app').innerHTML=`<h2>Rate our store</h2>${a?`<div class=st>${stars(a)} ${a.toFixed(1)} (${L.length} ratings)</div>`:''}${revForm('_store','Tell us about your experience','Add a photo (optional)')}<h4>What customers say</h4>${revList('_store')}`}
+async function approve(i){try{await db.doc('reviews/'+R[i].id).update({ok:true});R[i].ok=true;adm('r')}catch(e){alert(e.message)}}
+async function delRev(i){if(!confirm('Delete this review?'))return;try{await db.doc('reviews/'+R[i].id).delete();R.splice(i,1);adm('r')}catch(e){alert(e.message)}}
+/* ---------- vendors ---------- */
+let ved=null;
+function vsum(v){const L=D.orders.filter(o=>o.vid===v.id),total=L.reduce((t,o)=>t+o.amt,0),fee=L.reduce((t,o)=>t+o.amt*(o.vpct||0)/100,0);return{sales:L.length,total,fee,due:total-fee}}
+function mkOrder(){const o={d:new Date().toISOString().slice(0,10),item:g('oi'),amt:+g('oa')||0,aff:g('of').toUpperCase()},p=D.products.find(x=>x.name==o.item),v=D.vendors.find(x=>x.id===p?.vid);if(v){o.vid=v.id;o.vpct=v.pct}return o}
+const newCode=()=>[...crypto.getRandomValues(new Uint8Array(10))].map(n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('');
+function saveVen(){const v={name:g('vn'),contact:g('vc'),bank:g('vb'),acct:g('va'),pct:+g('vp')};
+ if(!v.name||g('vp')===''||!(v.pct>=0&&v.pct<=100))return alert('Enter the vendor name and your percentage (0 to 100).');
+ const old=D.vendors.find(x=>x.id===ved);old?Object.assign(old,v):D.vendors.push({...v,id:newId(),code:newCode()});ved=null;save();adm('v')}
+function vendTab(){const v=D.vendors.find(x=>x.id===ved)||{};
+ return F('vn','Vendor name',v.name)+F('vc','Phone or WhatsApp number',v.contact)+F('vb','Bank and account name',v.bank)+F('va','Account number',v.acct)+F('vp','Percentage you collect per sale (%)',v.pct??'')+`<button class=btn onclick="saveVen()">${v.id?'Save changes':'Add vendor'}</button>`+D.vendors.map((v,i)=>{const t=vsum(v);return `<div class=box style="margin-top:10px"><b>${E(v.name)}</b><br>${E(v.contact)}<br>${E(v.bank)} · ${E(v.acct)}<br>You collect: ${v.pct}%<br>Sales: ${t.sales} (${N(t.total)})<br>Your share: ${N(t.fee)}<br>Vendor's share: ${N(t.due)}<br>Private vendor code: <b>${E(v.code)}</b><br><a href=# onclick="ved=D.vendors[${i}].id;adm('v');return false">Edit</a> · <a href=# onclick="if(confirm('Remove this vendor?')){D.vendors.splice(${i},1);save();adm('v')}return false">Remove</a></div>`}).join('')}
+function vend(){$('#app').innerHTML=`<h2>Vendor area</h2><p class=mut>Enter the private code the store owner gave you.</p><input id=vk placeholder="Vendor code"><button class=btn onclick="vendShow()">Open</button><div id=vd></div>`}
+async function vendShow(){const c=$('#vk').value.trim().toUpperCase().replace(/[^\w-]/g,'');let v=null;
+ try{if(c)v=(await db.doc('vendorstats/'+c).get()).data()}catch(e){return $('#vd').innerHTML='<p>Could not load. Check your internet and try again.</p>'}
+ $('#vd').innerHTML=v?`<h3>${E(v.name)}</h3><div class=box>The store collects <b>${v.pct}%</b> of each sale.<br>Sales: ${v.sales} (${N(v.total)})<br>Store's share: ${N(v.fee)}<br>Your share: <b>${N(v.due)}</b></div>`:'<p>Code not found. Ask the store owner.</p>'}
 /* ---------- affiliates ---------- */
 const rt=o=>{const p=D.products.find(x=>x.name==o.item);return p?.pct??(o.amt>D.set.split?D.set.hi:D.set.lo)};
 function aff(){$('#app').innerHTML=`<h2>Natty Affiliates</h2><p class=mut>Enter your affiliate code to see your links and earnings.</p><input id=ac placeholder="Your code" value="${E(localStorage['ac_'+C.key]||'')}"><button class=btn onclick="affShow()">Open dashboard</button><div id=ad></div><hr><p>New here? <a href="#join">Apply to become an affiliate</a></p>`;if(localStorage['ac_'+C.key])affShow()}
@@ -113,22 +142,24 @@ function admin(){
  adm('p')}
 function login(){auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value).catch(e=>alert('Login failed: '+e.message))}
 const F=(id,l,v='',t='')=>`<label class=mut>${l}</label>`+(t?`<textarea id=f_${id} rows=3>${E(v)}</textarea>`:`<input id=f_${id} value="${E(v)}">`),g=k=>($('#f_'+k)?.value||'').trim();
-function adm(t){const T={p:'Products',a:'Affiliates',o:'Orders',s:'Settings',x:'Backup'};
+function adm(t){const T={p:'Products',a:'Affiliates',o:'Orders',s:'Settings',v:'Vendors',r:'Reviews',x:'Backup'};
  let h=`<div class=tabs>${Object.keys(T).map(k=>`<button class="btn ${k==t?'':'alt'}" onclick="adm('${k}')">${T[k]}</button>`).join('')}</div>`;
  if(t=='p')h+=`<button class=btn onclick="edit(-1)">+ Add product</button><table>${D.products.map((p,i)=>`<tr><td>${E(p.name)}</td><td>${N(p.price)}</td><td><a href=# onclick="edit(${i});return false">Edit</a> <a href=# onclick="if(confirm('Delete this product?')){D.products.splice(${i},1);save();adm('p')}return false">Delete</a></td></tr>`).join('')}</table>`;
  if(t=='a')h+=F('ac','Code (e.g. NAT01)')+F('an','Name')+F('ap','Parent code (leave blank if none)')+`<button class=btn onclick="D.affs.push({code:g('ac').toUpperCase(),name:g('an'),parent:g('ap').toUpperCase()});save();adm('a')">Add affiliate</button><table>${D.affs.map((a,i)=>`<tr><td>${E(a.code)}</td><td>${E(a.name)}</td><td>${E(a.parent||'')}</td><td><a href=# onclick="D.affs.splice(${i},1);save();adm('a');return false">Remove</a></td></tr>`).join('')}</table>`;
- if(t=='o')h+=`<p class=mut>Record each confirmed sale so affiliate earnings are calculated.</p><select id=f_oi onchange="$('#f_oa').value=(D.products.find(p=>p.name==this.value)||{}).price||''"><option value="">Choose product</option>${D.products.map(p=>`<option>${E(p.name)}</option>`).join('')}</select>`+F('oa','Amount (₦)')+F('of','Affiliate code (optional)')+`<button class=btn onclick="D.orders.push({d:new Date().toISOString().slice(0,10),item:g('oi'),amt:+g('oa')||0,aff:g('of').toUpperCase()});save();adm('o')">Record sale</button><table>${D.orders.map((o,i)=>`<tr><td>${o.d}</td><td>${E(o.item)}</td><td>${N(o.amt)}</td><td>${E(o.aff||'')} ${o.aff?N(o.amt*rt(o)/100):''}</td><td><a href=# onclick="D.orders.splice(${i},1);save();adm('o');return false">x</a></td></tr>`).join('')}</table>`;
+ if(t=='o')h+=`<p class=mut>Record each confirmed sale so affiliate earnings are calculated.</p><select id=f_oi onchange="$('#f_oa').value=(D.products.find(p=>p.name==this.value)||{}).price||''"><option value="">Choose product</option>${D.products.map(p=>`<option>${E(p.name)}</option>`).join('')}</select>`+F('oa','Amount (₦)')+F('of','Affiliate code (optional)')+`<button class=btn onclick="D.orders.push(mkOrder());save();adm('o')">Record sale</button><table>${D.orders.map((o,i)=>`<tr><td>${o.d}</td><td>${E(o.item)}</td><td>${N(o.amt)}</td><td>${E(o.aff||'')} ${o.aff?N(o.amt*rt(o)/100):''}</td><td><a href=# onclick="D.orders.splice(${i},1);save();adm('o');return false">x</a></td></tr>`).join('')}</table>`;
  if(t=='s'){const s=D.set;h+=F('sp','Payment details shown to customers (bank, account number, account name)',s.pay,1)+F('sph','Business WhatsApp number with country code, digits only',s.phone)+F('slo','Commission % (lower price tier)',s.lo)+F('shi','Commission % (higher price tier)',s.hi)+F('ssp','Higher tier starts above price (₦)',s.split)+F('ste','Team override % paid to the person who recruited',s.team)+F('sru','Affiliate rules (shown on their dashboard)',s.rules,1)+F('sc','Categories (comma separated)',D.cats.join(', '))+`<button class=btn onclick="saveS()">Save settings</button>`}
+ if(t=='v')h+=vendTab();
+ if(t=='r')h+=R.map((x,i)=>`<div class=box style="margin-bottom:10px"><b>${E(x.n)}</b> <span class=st>${stars(x.s)}</span><br><span class=mut>${x.book=='_store'?'Store':E(D.products.find(p=>p.id===x.book)?.name||'Removed product')}</span><br>${E(x.t)}${x.img?`<img src="${E(x.img)}" alt="Customer photo" style="display:block;max-width:100%">`:''}<br>${x.ok?'Showing':`<button class=btn onclick="approve(${i})">Approve</button>`} <a href=# onclick="delRev(${i});return false">Delete</a></div>`).join('')||'<p class=mut>No reviews yet.</p>';
  if(t=='x')h+=`<p>Your changes save online automatically.</p><button class=btn onclick="dl()">Download backup</button><p class=mut>Restore from a saved file:</p><input type=file accept=.json onchange="imp(this)"><p><button class="btn alt" onclick="auth.signOut()">Log out</button></p>`;
  $('#app').innerHTML=h}
 function saveS(){const s=D.set;s.pay=g('sp');s.phone=g('sph').replace(/\D/g,'');s.lo=+g('slo');s.hi=+g('shi');s.split=+g('ssp');s.team=+g('ste');s.rules=g('sru');D.cats=g('sc').split(',').map(x=>x.trim()).filter(Boolean);save();alert('Settings saved.')}
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='data_'+C.key+'.json';a.click()}
-function imp(el){const r=new FileReader;r.onload=()=>{D=JSON.parse(r.result);save();adm('p')};r.readAsText(el.files[0])}
+function imp(el){const r=new FileReader;r.onload=()=>{D=JSON.parse(r.result);D.vendors=D.vendors||[];save();adm('p')};r.readAsText(el.files[0])}
 function edit(i){const p=i<0?{}:D.products[i];
- modal(`<h3>${i<0?'Add':'Edit'} product</h3>`+F('name','Name',p.name)+F('price','Price (₦)',p.price)+F('cat','Category',p.cat)+F('imgs','Image links, one per line',(p.imgs||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this)"><p class=mut>Uploaded photos are shrunk and added above. Image links keep the data file small.</p>`+(C.ebook?F('prev','Free preview text',p.prev,1):F('colors','Colours, comma separated',(p.colors||[]).join(', '))+F('sizes','Sizes, comma separated',(p.sizes||[]).join(', ')))+F('det','Details, one "Label: value" per line',p.det,1)+F('desc','Description',p.desc,1)+F('pct','Commission % for this product (blank = default)',p.pct??'')+F('rev','Reviews, one per line: name|stars|text',(p.reviews||[]).map(r=>[r.n,r.s,r.t].join('|')).join('\n'),1)+`<button class=btn onclick="savep(${i})">Save product</button>`)}
+ modal(`<h3>${i<0?'Add':'Edit'} product</h3>`+F('name','Name',p.name)+F('price','Price (₦)',p.price)+F('cat','Category',p.cat)+F('imgs','Image links, one per line',(p.imgs||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this)"><p class=mut>Uploaded photos are shrunk and added above. Image links keep the data file small.</p>`+(C.ebook?F('prev','Free preview text',p.prev,1):F('colors','Colours, comma separated',(p.colors||[]).join(', '))+F('sizes','Sizes, comma separated',(p.sizes||[]).join(', ')))+F('det','Details, one "Label: value" per line',p.det,1)+F('desc','Description',p.desc,1)+F('pct','Commission % for this product (blank = default)',p.pct??'')+`<label class=mut>Vendor (private)</label><select id=f_vid><option value="">My own product</option>${D.vendors.map(v=>`<option value="${E(v.id)}" ${v.id===p.vid?'selected':''}>${E(v.name)}</option>`).join('')}</select>`+`<button class=btn onclick="savep(${i})">Save product</button>`)}
 function up(el){[...el.files].forEach(f=>{const r=new FileReader;r.onload=()=>{const im=new Image;im.onload=()=>{const k=Math.min(1,700/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const t=$('#f_imgs');t.value+=(t.value?'\n':'')+c.toDataURL('image/jpeg',.7)};im.src=r.result};r.readAsDataURL(f)})}
 function savep(i){const L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean),CS=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
- const p={name:g('name'),price:+g('price')||0,cat:g('cat')||'General',imgs:L(g('imgs')),colors:CS(g('colors')),sizes:CS(g('sizes')),prev:g('prev'),det:g('det'),desc:g('desc'),pct:g('pct')===''?null:+g('pct'),reviews:L(g('rev')).map(l=>{const[a,b,...c]=l.split('|');return{n:a,s:+b||5,t:c.join('|')}})};
+ const p={name:g('name'),price:+g('price')||0,cat:g('cat')||'General',imgs:L(g('imgs')),colors:CS(g('colors')),sizes:CS(g('sizes')),prev:g('prev'),det:g('det'),desc:g('desc'),pct:g('pct')===''?null:+g('pct'),vid:g('vid')};
  if(!p.name)return alert('Enter a product name.');if(!D.cats.includes(p.cat))D.cats.push(p.cat);if(i>=0)p.id=D.products[i].id;i<0?D.products.push(p):D.products[i]=p;save();closeM();adm('p')}
 auth.onAuthStateChanged(()=>{closeM();load()});
 </script></body></html>
