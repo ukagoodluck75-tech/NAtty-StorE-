@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which university course fits you?</title>
+<style>
+:root{color-scheme:light;--bg:#eef5f1;--card:#fff;--ink:#14332a;--line:#b9d3c6;--go:#0b6b4a;--on:#fff;--mark:#ffd24a}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e2119;--card:#163025;--ink:#eaf5ef;--line:#35604d;--go:#5fd3a4;--on:#08241a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:24px 18px}
+h1{font:700 2rem/1.15 Georgia,serif;margin:0 0 12px}h2{font:700 1.35rem/1.3 Georgia,serif}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+button,a.btn{display:block;width:100%;margin-top:10px;padding:13px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;text-decoration:none}
+.main{background:var(--go)!important;color:var(--on)!important;border-color:var(--go)!important;text-align:center!important;font-weight:700!important}
+button:hover{border-color:var(--go)}:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+progress{width:100%;height:8px;accent-color:var(--go)}
+</style></head><body><main><div class="sheet" id="app"></div></main>
+<script>
+// EDIT THESE
+const PHONE="2348141812936", PRICE="₦500", STORE_URL=""; // paste your ebook store link between the quotes
+const Q=[
+["Which subject do you enjoy most?","Biology or Chemistry","Maths or Physics","Economics or Accounting","Literature or Government"],
+["What do friends ask you for help with?","Health worries","Fixing phones or gadgets","Planning money","Settling quarrels"],
+["Pick a school project.","Study how diseases spread","Build a solar lamp","Run a small business","Lead a debate"],
+["Which problem would you solve in Nigeria?","Poor healthcare","Power supply","Unemployment","Injustice"],
+["How do you like to work?","Caring for people","Building and testing things","Organising and selling","Speaking and writing"],
+["Which video would you watch first?","How the heart works","How bridges are built","How companies make money","A court case or interview"],
+["What are you best at?","Patience and care","Solving puzzles","Managing people and money","Explaining and persuading"],
+["Where would you like to work?","Hospital or laboratory","Workshop, site or tech company","Bank or your own business","Court, media house or classroom"],
+["Which compliment would please you most?","“You made me feel better.”","“You made it work.”","“You grew the business.”","“You changed my mind.”"],
+["What matters most to you?","Saving lives","Inventing","Financial growth","Being a voice for others"]];
+const R=[["Health and life sciences","Medicine, Nursing, Pharmacy, Medical Laboratory Science"],["Engineering and technology","Engineering, Computer Science, Architecture"],["Business and management","Accounting, Economics, Business Administration, Marketing"],["Law, arts and social sciences","Law, Mass Communication, Political Science, English"]];
+const app=document.getElementById("app"),ref=(new URLSearchParams(location.search).get("ref")||"").slice(0,40);
+let a=[];
+const wa=t=>"https://wa.me/"+PHONE+"?text="+encodeURIComponent(t+(ref?" (Affiliate: "+ref+")":""));
+const link=(t,u,c="")=>`<a class="btn ${c}" href="${u}" target="_blank" rel="noopener">${t}</a>`;
+function start(){a=[];app.innerHTML=`<h1>Which university course fits you?</h1><p>Answer 10 quick questions and see the courses that match your interests. It’s free.</p><button class="main" id="go">Start the quiz</button>`;go.onclick=ask}
+function ask(){const i=a.length;if(i==Q.length)return result();
+app.innerHTML=`<progress max="10" value="${i}" aria-label="Progress"></progress><p>Question ${i+1} of 10</p><h2>${Q[i][0]}</h2>`;
+Q[i].slice(1).forEach((t,n)=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{a.push(n);ask()};app.append(b)});
+if(i){const b=document.createElement("button");b.textContent="Go back";b.className="main";b.onclick=()=>{a.pop();ask()};app.append(b)}}
+function result(){const s=[0,1,2,3].map(n=>a.filter(x=>x==n).length),m=Math.max(...s),w=R.filter((_,n)=>s[n]==m),names=w.map(r=>r[0]).join(" and ");
+const share=`My course match is ${names}. Find yours: ${location.href.split("?")[0]}`;
+app.innerHTML=`<h1>Your match</h1>${w.map(r=>`<h2>${r[0]}</h2><p>${r[1]}</p>`).join("")}<p>This is a guide, not a scientific test. Check each course’s admission requirements before you choose.</p>`
++link(`Get my full report (${PRICE})`,wa(`Hello, I want the full course report for ${names}.`),"main")
++link("Ask about JAMB study ebooks",wa("Hello, I want to know about your JAMB study ebooks."))
++(STORE_URL?link("Visit the ebook store",STORE_URL):"")
++link("Share my result on WhatsApp","https://wa.me/?text="+encodeURIComponent(share))
++`<button id="again">Take the quiz again</button>`;again.onclick=start}
+start();
+</script></body></html>
