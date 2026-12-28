@@ -30,6 +30,23 @@ footer{text-align:center;padding:24px;color:var(--mut);font-size:13px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 </style></head><body>
 <header><h1 onclick="location.hash=''">NATTY STORE</h1><input id="q" placeholder="Search products" oninput="draw()"><button class="btn alt" style="color:var(--hdt)" onclick="location.hash='#aff'">Natty Affiliates</button></header>
+<section id="ins" aria-label="Install the app" style="display:none;max-width:640px;margin:12px auto;padding:14px 16px;background:var(--card);color:var(--ink);border:2px solid var(--ac);border-radius:12px;line-height:1.5">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:1.1em">📲 Save NAtty StorE to your phone</b><button id="insx" aria-label="Close" style="background:none;border:0;color:inherit;font-size:24px;cursor:pointer">×</button></div>
+<p style="margin:4px 0 8px">Add our app to your home screen so you never lose our link.</p>
+<button id="insb" class="btn" style="display:none;margin-bottom:8px">Install app</button>
+<details id="insa"><summary><b>Android (Chrome)</b></summary><ol><li>Open this link in <b>Chrome</b>.</li><li>Tap the menu <b>⋮</b> at the top right.</li><li>Tap <b>Add to Home screen</b> or <b>Install app</b>.</li><li>Tap <b>Install</b> or <b>Add</b>.</li></ol></details>
+<details id="insi"><summary><b>iPhone (Safari)</b></summary><ol><li>Open this link in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (a square with an arrow). You may find it under <b>•••</b>.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>.</li></ol></details>
+<p style="margin:8px 0 0;font-size:.9em">Opened from WhatsApp or Facebook? Choose “Open in browser” first.</p>
+</section>
+<script>
+(()=>{const q=s=>document.querySelector(s),box=q('#ins');
+if(matchMedia('(display-mode: standalone)').matches||navigator.standalone)return;
+box.style.display='block';q(/iPhone|iPad|iPod/.test(navigator.userAgent)?'#insi':'#insa').open=true;
+q('#insx').onclick=()=>box.style.display='none';
+let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;q('#insb').style.display='inline-block'});
+q('#insb').onclick=()=>{if(ev){ev.prompt();ev=null;q('#insb').style.display='none'}};
+addEventListener('appinstalled',()=>box.style.display='none')})();
+</script>
 <div class="wrap" id="app"></div><div id="ov"></div><footer id="ft"></footer>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
