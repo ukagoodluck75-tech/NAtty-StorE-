@@ -170,7 +170,7 @@ function adm(t){const T={p:'Products',a:'Affiliates',o:'Orders',s:'Settings',x:'
  let h=`<div class=tabs>${Object.keys(T).map(k=>`<button class="btn ${k==t?'':'alt'}" onclick="adm('${k}')">${T[k]}</button>`).join('')}</div>`;
  if(t=='p')h+=`<button class=btn onclick="edit(-1)">+ Add product</button><table>${D.products.map((p,i)=>`<tr><td>${E(p.name)}</td><td>${N(p.price)}</td><td><a href=# onclick="edit(${i});return false">Edit</a> <a href=# onclick="if(confirm('Delete this product?')){D.products.splice(${i},1);save();adm('p')}return false">Delete</a></td></tr>`).join('')}</table>`;
  if(t=='a')h+=F('ac','Code (e.g. NAT01)')+F('an','Name')+F('ap','Parent code (leave blank if none)')+`<button class=btn onclick="D.affs.push({code:g('ac').toUpperCase(),name:g('an'),parent:g('ap').toUpperCase()});save();adm('a')">Add affiliate</button><table>${D.affs.map((a,i)=>`<tr><td>${E(a.code)}</td><td>${E(a.name)}</td><td>${E(a.parent||'')}</td><td><a href=# onclick="D.affs.splice(${i},1);save();adm('a');return false">Remove</a></td></tr>`).join('')}</table>`;
- if(t=='o')h+=`<p class=mut>Record each confirmed sale so affiliate earnings are calculated.</p><select id=f_oi onchange="$('#f_oa').value=(D.products.find(p=>p.name==this.value)||{}).price||''"><option value="">Choose product</option>${D.products.map(p=>`<option>${E(p.name)}</option>`).join('')}</select>`+F('oa','Amount (₦)')+F('of','Affiliate code (optional)')+`<button class=btn onclick="D.orders.push({d:new Date().toISOString().slice(0,10),item:g('oi'),amt:+g('oa')||0,aff:g('of').toUpperCase()});save();adm('o')">Record sale</button><table>${D.orders.map((o,i)=>`<tr><td>${o.d}</td><td>${E(o.item)}</td><td>${N(o.amt)}</td><td>${E(o.aff||'')} ${o.aff?N(o.amt*rt(o)/100):''}</td><td><a href=# onclick="D.orders.splice(${i},1);save();adm('o');return false">x</a></td></tr>`).join('')}</table>`;
+ if(t=='o')h+=`<p class=mut>Record each confirmed sale so affiliate earnings are calculated.</p><select id=f_oi onchange="$('#f_oa').value=(D.products.find(p=>p.name==this.value)||{}).price||''"><option value="">Choose product</option>${D.products.map(p=>`<option>${E(p.name)}</option>`).join('')}</select>`+F('oa','Amount (₦)')+F('of','Affiliate code (optional)')+`<button class=btn onclick="D.orders.push(mkOrder());save();adm('o')">Record sale</button><table>${D.orders.map((o,i)=>`<tr><td>${o.d}</td><td>${E(o.item)}</td><td>${N(o.amt)}</td><td>${E(o.aff||'')} ${o.aff?N(o.amt*rt(o)/100):''}</td><td><a href=# onclick="D.orders.splice(${i},1);save();adm('o');return false">x</a></td></tr>`).join('')}</table>`;
  if(t=='s'){const s=D.set;h+=F('sp','Payment details shown to customers (bank, account number, account name)',s.pay,1)+F('sph','Business WhatsApp number with country code, digits only',s.phone)+F('slo','Commission % (lower price tier)',s.lo)+F('shi','Commission % (higher price tier)',s.hi)+F('ssp','Higher tier starts above price (₦)',s.split)+F('ste','Team override % paid to the person who recruited',s.team)+F('sru','Affiliate rules (shown on their dashboard)',s.rules,1)+F('sc','Categories (comma separated)',D.cats.join(', '))+`<button class=btn onclick="saveS()">Save settings</button>`}
  if(t=='x')h+=`<p>Your changes save online automatically.</p><button class=btn onclick="dl()">Download backup</button><p class=mut>Restore from a saved file:</p><input type=file accept=.json onchange="imp(this)"><p><button class="btn alt" onclick="auth.signOut()">Log out</button></p>`;
  $('#app').innerHTML=h}
@@ -211,5 +211,70 @@ function you(){const a=(h,l)=>`<p><button class="btn alt" style="width:100%" onc
  $('#app').innerHTML='<h2>You</h2>'+a('#aff','Natty Affiliates')+a('#admin','Owner')}
 function mark(){const h=location.hash;$('#tabs').style.display=h?'none':'';$('#nh').className=h?'':'on';$('#ny').className=h=='#you'?'on':'';$('#nc').className=h=='#cart'?'on':'';if(D){if(h=='#you')you();if(h=='#cart')showCart()}}
 addEventListener('hashchange',()=>{closeM();mark();scrollTo(0,0)});mark();badge();
+</script>
+<script>
+const P=C.ebook?'eb_':'';
+const rnd=(n,a)=>[...crypto.getRandomValues(new Uint32Array(n))].map(x=>a[x%a.length]).join('');
+const newPin=()=>rnd(8,'0123456789'),newId2=()=>rnd(10,'ABCDEFGHJKLMNPQRSTUVWXYZ23456789');
+const clean=v=>v.trim().toUpperCase().replace(/[^\w]/g,'');
+vsum=v=>{const L=D.orders.filter(o=>o.vid===v.id),total=L.reduce((t,o)=>t+o.amt,0),fee=L.reduce((t,o)=>t+o.amt*(o.vpct||0)/100,0);return{sales:L.length,total,fee,due:total-fee}};
+mkOrder=()=>{const o={d:new Date().toISOString().slice(0,10),item:g('oi'),amt:+g('oa')||0,aff:clean(g('of'))},p=D.products.find(x=>x.name==o.item),v=(D.vendors||[]).find(x=>x.id===p?.vid);if(v){o.vid=v.id;o.vpct=v.pct}return o};
+const docs0=docs;
+docs=function(){const m=docs0();for(const k in m)if(/stats\//.test(k))delete m[k];
+ D.affs.forEach(a=>{if(!a.code||!a.pin)return;const mine=D.orders.filter(o=>o.aff==a.code),subs=D.affs.filter(x=>x.parent==a.code),team=D.orders.filter(o=>subs.some(x=>x.code==o.aff));
+  m[P+'affstats/'+a.code+'-'+a.pin]={name:a.name,code:a.code,sales:mine.length,direct:mine.reduce((t,o)=>t+o.amt*rt(o)/100,0),members:subs.length,team:team.reduce((t,o)=>t+o.amt*D.set.team/100,0),list:mine.slice(-20).reverse().map(o=>({d:o.d,item:o.item,earn:o.amt*rt(o)/100}))}});
+ (D.vendors||[]).forEach(v=>{m[P+'vendors/'+v.id]=v;if(!v.pin)return;
+  m[P+'vendorstats/'+v.code+'-'+v.pin]={name:v.name,pct:v.pct,...vsum(v),list:D.orders.filter(o=>o.vid===v.id).slice(-20).reverse().map(o=>({d:o.d,item:o.item,earn:o.amt*(1-(o.vpct||0)/100)}))}});
+ return m};
+const save0=save;
+save=function(){if(!isOwner()||!online)return;D.vendors=D.vendors||[];[...D.affs,...D.vendors].forEach(x=>x.pin=x.pin||newPin());save0()};
+const load0=load;
+load=async function(){await load0();if(!isOwner()||!online)return;
+ try{if(C.ebook&&cloud){D.vendors=await list('eb_vendors');D.vendors.forEach(v=>last['eb_vendors/'+v.id]=JSON.stringify(v))}
+  D.vendors=D.vendors||[];for(const k in docs())if(/stats\//.test(k))last[k]='';save();
+  [...D.affs.map(a=>P+'affstats/'+a.code),...D.vendors.map(v=>P+'vendorstats/'+v.code)].forEach(k=>db.doc(k).delete().catch(()=>{}))}catch(e){alert('Could not load vendors. Check your Firebase rules and refresh.')}};
+/* owner: affiliates and vendors */
+let ved2=null;
+const contact=x=>`${x.phone?'<br>Phone: '+E(x.phone):''}${x.email?'<br>Email: '+E(x.email):''}${x.acct?'<br>'+E(x.bank||'')+' · '+E(x.acctName||'')+' · '+E(x.acct):''}`;
+function sendLogin(kind,i){const x=(kind=='affiliate'?D.affs:D.vendors)[i];let p=(x.phone||x.contact||'').replace(/\D/g,'');if(p.startsWith('0'))p='234'+p.slice(1);
+ const m=`Hello ${x.name}, here is your ${kind} login.\nDashboard: ${location.origin+location.pathname}${kind=='affiliate'?'#aff':'#vendor'}\nCode: ${x.code}\nPIN: ${x.pin}\nPlease keep your PIN private.`;
+ open('https://wa.me/'+p+'?text='+encodeURIComponent(m))}
+function resetPin(kind,i){if(!confirm('Give a new PIN? The old one will stop working.'))return;(kind=='affiliate'?D.affs:D.vendors)[i].pin=newPin();save();adm(kind=='affiliate'?'a':'v')}
+function addAff(){const code=clean(g('ac'))||'NA'+newId2().slice(0,5),name=g('an');if(!name)return alert('Enter the name.');
+ if(D.affs.some(a=>a.code===code))return alert('That code is already used.');
+ D.affs.push({code,name,parent:clean(g('ap')),phone:g('aph'),email:g('aem'),bank:g('abk'),acctName:g('aan'),acct:g('aac')});save();adm('a')}
+const person=(kind,x,i)=>`<br>Code: <b>${E(x.code)}</b><br>PIN: <b>${E(x.pin||'')}</b>${contact(x)}<br><button class=btn onclick="sendLogin('${kind}',${i})">Send login on WhatsApp</button> <a href=# onclick="resetPin('${kind}',${i});return false">New PIN</a>`;
+function affTab(){return F('an','Name')+F('ac','Code (leave blank to create one)')+F('ap','Parent code (if recruited by someone)')+F('aph','WhatsApp number')+F('aem','Email')+F('abk','Bank')+F('aan','Account name')+F('aac','Account number')+`<button class=btn onclick="addAff()">Add affiliate</button>`+D.affs.map((a,i)=>`<div class=box style="margin-top:10px"><b>${E(a.name)}</b>${person('affiliate',a,i)} · <a href=# onclick="if(confirm('Remove this affiliate?')){D.affs.splice(${i},1);save();adm('a')}return false">Remove</a></div>`).join('')}
+saveVen=()=>{const v={name:g('vn'),contact:g('vc'),email:g('ve'),bank:g('vb'),acctName:g('vh'),acct:g('va'),pct:+g('vp')};
+ if(!v.name||g('vp')===''||!(v.pct>=0&&v.pct<=100))return alert('Enter the vendor name and your percentage (0 to 100).');
+ const old=D.vendors.find(x=>x.id===ved2);old?Object.assign(old,v):D.vendors.push({...v,id:newId2(),code:'V'+newId2().slice(0,6)});ved2=null;save();adm('v')};
+vendTab=()=>{const v=(D.vendors||[]).find(x=>x.id===ved2)||{};
+ return F('vn','Vendor name',v.name)+F('vc','WhatsApp number',v.contact)+F('ve','Email',v.email)+F('vb','Bank',v.bank)+F('vh','Account name',v.acctName)+F('va','Account number',v.acct)+F('vp','Percentage you collect per sale (%)',v.pct??'')+`<button class=btn onclick="saveVen()">${v.id?'Save changes':'Add vendor'}</button>`+(D.vendors||[]).map((v,i)=>{const t=vsum(v);return `<div class=box style="margin-top:10px"><b>${E(v.name)}</b>${person('vendor',v,i)}<br>You collect: ${v.pct}% · Sales: ${t.sales}<br>Your share: ${N(t.fee)} · Vendor's share: ${N(t.due)}<br><a href=# onclick="ved2=D.vendors[${i}].id;adm('v');return false">Edit</a> · <a href=# onclick="if(confirm('Remove this vendor?')){D.vendors.splice(${i},1);save();adm('v')}return false">Remove</a></div>`}).join('')};
+const adm0=adm;
+adm=function(t){adm0(t);const bar=$('#app').querySelector?.('.tabs');if(bar&&C.ebook)bar.insertAdjacentHTML('beforeend',`<button class="btn ${t=='v'?'':'alt'}" onclick="adm('v')">Vendors</button>`);
+ if(t=='a'||t=='v')$('#app').innerHTML=(bar?bar.outerHTML:'')+(t=='a'?affTab():vendTab())};
+/* dashboards */
+const login2=(kind,title,apply)=>`<h2>${title}</h2><p class=mut>Enter the code and PIN the store owner gave you.</p><input id=dc placeholder="Your code" autocapitalize=characters><input id=dp type=password inputmode=numeric placeholder="Your PIN"><button class=btn onclick="openDash('${kind}')">Log in</button><div id=dd></div><hr><p>New here? <a href="${apply}">Fill the application form</a></p>`;
+aff=()=>{$('#app').innerHTML=login2('aff','Affiliate dashboard','#join')};
+vend=()=>{$('#app').innerHTML=login2('vendor','Vendor dashboard','#sell')};
+async function openDash(kind){const c=clean($('#dc').value),p=$('#dp').value.replace(/\D/g,''),out=$('#dd');let v=null;
+ try{if(c&&p)v=(await db.doc(P+(kind=='aff'?'affstats/':'vendorstats/')+c+'-'+p).get()).data()}catch(e){return out.innerHTML='<p>Could not load. Check your internet and try again.</p>'}
+ if(!v)return out.innerHTML='<p>Wrong code or PIN. Ask the store owner.</p>';
+ const sales=`<h4>Recent sales</h4>${v.list?.map(x=>`<div class=box>${E(x.d)} · ${E(x.item)}<br>You earn ${N(x.earn)}</div>`).join('')||'<p class=mut>No sales yet.</p>'}`,base=location.origin+location.pathname;
+ out.innerHTML=`<h3>Hi ${E(v.name)}</h3>`+(kind=='aff'?`Your sales link:<div class=box>${E(base)}?ref=${E(c)}</div>Your team link:<div class=box>${E(base)}#join=${E(c)}</div><p>Direct: ${N(v.direct)} from ${v.sales} sales<br>Team: ${N(v.team)} from ${v.members} members<br><b>Total: ${N(v.direct+v.team)}</b></p>${sales}<h4>Rules</h4><div class=box>${E(D.set.rules)}</div>`:`<div class=box>The store collects <b>${v.pct}%</b> of each sale.<br>Sales: ${v.sales} (${N(v.total)})<br>Store's share: ${N(v.fee)}<br>Your share: <b>${N(v.due)}</b></div>${sales}`)}
+/* application forms, sent on WhatsApp */
+function applyForm(kind,parent=''){$('#app').innerHTML=`<h2>${kind=='vendor'?'Become a vendor':'Become an affiliate'}</h2>${parent?`<p class=mut>Invited by ${E(parent)}</p>`:''}<input id=fn placeholder="Full name"><input id=fp type=tel placeholder="Phone (WhatsApp) number"><input id=fe type=email placeholder="Email"><input id=fb placeholder="Bank name"><input id=fh placeholder="Account name"><input id=fa inputmode=numeric placeholder="Account number">${kind=='vendor'?'<textarea id=fw rows=3 placeholder="What do you sell?"></textarea>':''}<button class=btn data-kind="${kind}" data-parent="${E(parent)}" onclick="sendForm(this)">Send on WhatsApp</button><p class=mut>Your details go only to the store owner.</p>`}
+join=()=>applyForm('affiliate',clean(location.hash.split('=')[1]||''));
+function sendForm(b){const v=id=>($('#'+id)?.value||'').trim(),f=['fn','fp','fe','fb','fh','fa'].map(v);if(f.some(x=>!x))return alert('Please fill in every box.');
+ const [n,p,e,bk,h,a]=f;let m=`New ${b.dataset.kind} application\nName: ${n}\nPhone: ${p}\nEmail: ${e}\nBank: ${bk}\nAccount name: ${h}\nAccount number: ${a}`;
+ if(v('fw'))m+='\nSells: '+v('fw');if(b.dataset.parent)m+='\nInvited by: '+b.dataset.parent;
+ open('https://wa.me/'+D.set.phone+'?text='+encodeURIComponent(m))}
+you=()=>{const a=(h,l)=>`<p><button class="btn alt" style="width:100%" onclick="location.hash='${h}'">${l}</button></p>`;
+ $('#app').innerHTML='<h2>You</h2>'+a('#aff','Affiliate dashboard')+a('#join','Become an affiliate')+a('#vendor','Vendor dashboard')+a('#sell','Become a vendor')+(C.ebook?'':a('#reviews','Rate our store'))+a('#admin','Owner')};
+const shop0=shop;
+shop=()=>{shop0();if(location.hash=='#sell')applyForm('vendor');if(location.hash=='#vendor')vend()};
+if(C.ebook){const edit0=edit;edit=function(i){edit0(i);const b=document.querySelector('[onclick^="savep("]'),p=D.products[i]||{};
+  b?.insertAdjacentHTML('beforebegin',`<label class=mut>Vendor (private)</label><select id=f_vid><option value="">My own book</option>${(D.vendors||[]).map(v=>`<option value="${E(v.id)}" ${v.id===p.vid?'selected':''}>${E(v.name)}</option>`).join('')}</select>`)};
+ const savep0=savep;savep=function(i){const vid=g('vid'),n=D.products.length;savep0(i);const p=i<0?(D.products.length>n?D.products[D.products.length-1]:null):D.products[i];if(p){p.vid=vid;save()}}}
 </script>
 </body></html>
