@@ -28,8 +28,38 @@ table{width:100%;border-collapse:collapse}td{padding:6px;border-bottom:1px solid
 .box{background:var(--bg);border:1px dashed var(--ac);padding:10px;border-radius:8px;white-space:pre-wrap;word-break:break-all;margin:6px 0}
 footer{text-align:center;padding:24px;color:var(--mut);font-size:13px}
 :focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+header{display:block;padding:8px 12px 0;border-bottom:1px solid var(--ln)}
+header h1{font-size:17px;text-align:center;margin-bottom:6px}
+.sbar{display:flex;border:2px solid var(--ac);border-radius:30px;padding:3px;max-width:640px;margin:0 auto 4px}
+.sbar input{border:0;margin:0;background:transparent;color:var(--hdt);min-width:0;padding:6px 14px}
+.sbar button{background:var(--ac);border:0;border-radius:30px;padding:0 20px;cursor:pointer}
+#tabs{display:flex;gap:22px;overflow-x:auto;white-space:nowrap}
+#tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);padding:8px 0;cursor:pointer;font-weight:700}
+#tabs button.on{color:var(--ac);border-color:var(--ac)}
+.strip{background:var(--card);color:var(--ac);padding:9px 12px;font-size:13px;margin:-8px -8px 8px;display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.wrap{padding:8px}
+#g{display:block;columns:2 160px;column-gap:6px}
+#g .card{break-inside:avoid;margin:0 0 8px;border:0}
+#g .card img{width:100%;display:block;min-height:120px;object-fit:cover}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.row s{color:var(--mut);font-size:12px;margin-right:4px}
+.add{flex:none;background:none;border:1.5px solid var(--ac);border-radius:20px;color:var(--ac);padding:4px 12px;cursor:pointer}
+#bn{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;background:var(--hd);border-top:1px solid var(--ln);padding-bottom:env(safe-area-inset-bottom)}
+#bn button{flex:1;background:none;border:0;color:var(--hdt);font-size:11px;padding:7px 0;cursor:pointer}
+#bn button span{display:block;font-size:20px}
+#bn button.on{color:var(--ac)}
+#cc{font-style:normal;background:var(--ac);color:var(--on);border-radius:10px;padding:0 6px;margin-left:2px}
+body{padding-bottom:70px}
+.sbar{background:#fff;border-color:var(--hl)}
+header .sbar input{background:#fff;color:#16213a}
+.sbar button{background:var(--hl)}
+#tabs button{color:#cfdcf5}
+#tabs button.on{color:var(--hl);border-color:var(--hl)}
+#bn button.on{color:var(--hl)}
+#cc{background:var(--hl);color:#16213a}
 </style></head><body>
-<header><h1 onclick="location.hash=''">DIGITAL EBOOK WITH NATTY</h1><input id="q" placeholder="Search ebooks" oninput="draw()"><button class="btn alt" style="color:var(--hdt)" onclick="location.hash='#aff'">Natty Affiliates</button></header>
+<header><h1 onclick="location.hash=''">DIGITAL EBOOK WITH NATTY</h1><div class="sbar"><input id="q" placeholder="Search ebooks" aria-label="Search ebooks" oninput="location.hash?location.hash='':draw()"><button aria-label="Search" onclick="location.hash='';draw()">🔍</button></div><nav id="tabs"></nav></header>
 <section id="ins" aria-label="Install the app" style="display:none;max-width:640px;margin:12px auto;padding:14px 16px;background:var(--card);color:var(--ink);border:2px solid var(--ac);border-radius:12px;line-height:1.5">
 <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:1.1em">📲 Save Natty Ebooks to your phone</b><button id="insx" aria-label="Close" style="background:none;border:0;color:inherit;font-size:24px;cursor:pointer">×</button></div>
 <p style="margin:4px 0 8px">Add our app to your home screen so you never lose our link.</p>
@@ -47,7 +77,6 @@ let ev;addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;q('#in
 q('#insb').onclick=()=>{if(ev){ev.prompt();ev=null;q('#insb').style.display='none'}};
 addEventListener('appinstalled',()=>box.style.display='none')})();
 </script>
- <a href="course-quiz.html">Find your university course (free quiz)</a>
 <div class="wrap" id="app"></div><div id="ov"></div><footer id="ft"></footer>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -149,10 +178,38 @@ function saveS(){const s=D.set;s.pay=g('sp');s.phone=g('sph').replace(/\D/g,'');
 function dl(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='data_'+C.key+'.json';a.click()}
 function imp(el){const r=new FileReader;r.onload=()=>{D=JSON.parse(r.result);save();adm('p')};r.readAsText(el.files[0])}
 function edit(i){const p=i<0?{}:D.products[i];
- modal(`<h3>${i<0?'Add':'Edit'} product</h3>`+F('name','Name',p.name)+F('price','Price (₦)',p.price)+F('cat','Category',p.cat)+F('imgs','Image links, one per line',(p.imgs||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this)"><p class=mut>Uploaded photos are shrunk and added above. Image links keep the data file small.</p>`+(C.ebook?F('prev','Free preview text (optional)',p.prev,1)+F('pages','Number of pages',p.pages||'')+F('shots','Preview pages (up to 4)',(p.shots||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this,'shots',900)">`:F('colors','Colours, comma separated',(p.colors||[]).join(', '))+F('sizes','Sizes, comma separated',(p.sizes||[]).join(', ')))+F('det','Details, one "Label: value" per line',p.det,1)+F('desc','Description',p.desc,1)+F('pct','Commission % for this product (blank = default)',p.pct??'')+`<button class=btn onclick="savep(${i})">Save product</button>`)}
+ modal(`<h3>${i<0?'Add':'Edit'} product</h3>`+F('name','Name',p.name)+F('price','Price (₦)',p.price)+F('was','Old price (optional, only if it really cost this before)',p.was||'')+F('cat','Category',p.cat)+F('imgs','Image links, one per line',(p.imgs||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this)"><p class=mut>Uploaded photos are shrunk and added above. Image links keep the data file small.</p>`+(C.ebook?F('prev','Free preview text (optional)',p.prev,1)+F('pages','Number of pages',p.pages||'')+F('shots','Preview pages (up to 4)',(p.shots||[]).join('\n'),1)+`<input type=file accept="image/*" multiple onchange="up(this,'shots',900)">`:F('colors','Colours, comma separated',(p.colors||[]).join(', '))+F('sizes','Sizes, comma separated',(p.sizes||[]).join(', ')))+F('det','Details, one "Label: value" per line',p.det,1)+F('desc','Description',p.desc,1)+F('pct','Commission % for this product (blank = default)',p.pct??'')+`<button class=btn onclick="savep(${i})">Save product</button>`)}
 function up(el,to='imgs',max=700){[...el.files].forEach(f=>{const r=new FileReader;r.onload=()=>{const im=new Image;im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);const t=$('#f_'+to);t.value+=(t.value?'\n':'')+c.toDataURL('image/jpeg',.7)};im.src=r.result};r.readAsDataURL(f)})}
 function savep(i){const L=s=>s.split('\n').map(x=>x.trim()).filter(Boolean),CS=s=>s.split(',').map(x=>x.trim()).filter(Boolean);
- const p={name:g('name'),price:+g('price')||0,cat:g('cat')||'General',imgs:L(g('imgs')),colors:CS(g('colors')),sizes:CS(g('sizes')),prev:g('prev'),pages:+g('pages')||0,shots:L(g('shots')).slice(0,4),det:g('det'),desc:g('desc'),pct:g('pct')===''?null:+g('pct'),reviews:L(g('rev')).map(l=>{const[a,b,...c]=l.split('|');return{n:a,s:+b||5,t:c.join('|')}})};
+ const p={name:g('name'),price:+g('price')||0,cat:g('cat')||'General',imgs:L(g('imgs')),colors:CS(g('colors')),sizes:CS(g('sizes')),prev:g('prev'),was:+g('was')||0,pages:+g('pages')||0,shots:L(g('shots')).slice(0,4),det:g('det'),desc:g('desc'),pct:g('pct')===''?null:+g('pct'),reviews:L(g('rev')).map(l=>{const[a,b,...c]=l.split('|');return{n:a,s:+b||5,t:c.join('|')}})};
  if(!p.name)return alert('Enter a product name.');if(!D.cats.includes(p.cat))D.cats.push(p.cat);if(i>=0)p.id=D.products[i].id;i<0?D.products.push(p):D.products[i]=p;save();closeM();adm('p')}
 auth.onAuthStateChanged(()=>{closeM();load()});
-</script></body></html>
+</script><nav id="bn"><button id="nh" onclick="goHome()"><span>⌂</span>Home</button><button onclick="cats()"><span>☰</span>Categories</button><button id="ny" onclick="location.hash='#you'"><span>👤</span>You</button><button id="nc" onclick="location.hash='#cart'"><span>🛒</span>Cart <i id="cc" hidden></i></button></nav>
+<script>
+let cart=[];try{cart=JSON.parse(localStorage.cart_ebook||'[]')}catch(e){}
+function keep(){try{localStorage.cart_ebook=JSON.stringify(cart)}catch(e){}badge()}
+function badge(){const n=cart.reduce((t,x)=>t+x.q,0),b=$('#cc');b.textContent=n;b.hidden=!n}
+function goHome(){cat='All';location.hash='';if(D)shop();scrollTo(0,0)}
+function tabs(){$('#tabs').innerHTML=['All',...D.cats].map((c,i)=>`<button class="${c==cat?'on':''}" onclick="setCat(${i})">${E(c)}</button>`).join('')}
+shop=function(){tabs();$('#app').innerHTML=`<div class=strip><span>✓ Look inside before you buy</span><span>✓ Order on WhatsApp</span><span>✓ Pay by bank transfer</span></div><div class=grid id=g></div>`;draw();if(location.hash=='#you')you();if(location.hash=='#cart')showCart()};
+draw=function(){const g=$('#g');if(!g)return;const q=($('#q').value||'').toLowerCase();
+ const L=D.products.filter(p=>(cat=='All'||p.cat==cat)&&(p.name+' '+p.cat).toLowerCase().includes(q));
+ g.innerHTML=L.map(p=>{const i=D.products.indexOf(p),r=avg(p),u=p.imgs?.[0];return `<div class=card onclick="view(${i})">${u?`<img src="${E(u)}" alt="${E(p.name)}" loading=lazy>`:`<div class=img>${E(p.name[0])}</div>`}<div class=b><div class=nm>${E(p.name)}</div>${r?`<div class=st>${stars(r)} <span class=mut>(${revs(p.id).length})</span></div>`:''}<div class=row><div>${p.was>p.price?`<s>${N(p.was)}</s>`:''}<span class=pr>${N(p.price)}</span></div><button class=add aria-label="Add to cart" onclick="event.stopPropagation();quick(${i})">🛒+</button></div></div></div>`}).join('')||'<p class=mut>No products here yet.</p>'};
+function cats(){if(!D)return;modal(`<h3>Categories</h3>${['All',...D.cats].map((c,i)=>`<p><button class="btn alt" style="width:100%" onclick="closeM();location.hash='';setCat(${i})">${E(c)}</button></p>`).join('')}`)}
+function addCart(i,c,z,q){const p=D.products[i];if(!p.id)return alert('Please check your internet and refresh.');
+ const x=cart.find(x=>x.id===p.id&&x.c===c&&x.z===z);x?0:cart.push({id:p.id,c,z,q});keep();alert('Added to cart.')}
+function quick(i){const p=D.products[i];p.colors?.length||p.sizes?.length?view(i):addCart(i,'','',1)}
+function addSel(){const p=D.products[sel.i];if(p.colors?.length&&!sel.c)return alert('Choose a colour first.');if(p.sizes?.length&&!sel.z)return alert('Choose a size first.');addCart(sel.i,sel.c,sel.z,sel.q)}
+const view0=view;view=function(i){view0(i);$('#ov').querySelector('button[onclick="checkout()"]')?.insertAdjacentHTML('afterend','<button class="btn alt" style="width:100%;margin-bottom:10px" onclick="addSel()">Add to cart</button>')};
+const lines=()=>cart.map((x,k)=>({...x,k,p:D.products.find(p=>p.id===x.id)})).filter(x=>x.p);
+function showCart(){const L=lines(),t=L.reduce((s,x)=>s+x.p.price*x.q,0);
+ $('#app').innerHTML=`<h2>Your cart</h2>`+(L.length?L.map(x=>`<div class=box><b>${E(x.p.name)}</b>${x.c?' · '+E(x.c):''}${x.z?' · '+E(x.z):''}<br>${N(x.p.price)} <a href="#cart" onclick="cart.splice(${x.k},1);keep();showCart();return false">Remove</a></div>`).join('')+`<p><b>Total: ${N(t)}</b></p><h4>Pay to</h4><div class=box>${E(D.set.pay)}</div><p class=mut>${C.after}</p><input id=cn placeholder="Your name"><input id=cp placeholder="Your WhatsApp number"><button class=btn style="width:100%" onclick="sendCart()">I have paid, send order on WhatsApp</button>`:'<p class=mut>Your cart is empty.</p>')}
+function sendCart(){const L=lines(),n=$('#cn').value.trim(),ph=$('#cp').value.trim();if(!n||!ph)return alert('Enter your name and WhatsApp number.');
+ const m='New order\n'+L.map(x=>`- ${x.p.name}${x.c?', '+x.c:''}${x.z?', size '+x.z:''} - ${N(x.p.price*x.q)}`).join('\n')+`\nTotal: ${N(L.reduce((s,x)=>s+x.p.price*x.q,0))}\nName: ${n}\nWhatsApp: ${ph}${ref?'\nRef: '+ref:''}`;
+ open('https://wa.me/'+D.set.phone+'?text='+encodeURIComponent(m))}
+function you(){const a=(h,l)=>`<p><button class="btn alt" style="width:100%" onclick="location.hash='${h}'">${l}</button></p>`;
+ $('#app').innerHTML='<h2>You</h2>'+a('#aff','Natty Affiliates')+a('#admin','Owner')}
+function mark(){const h=location.hash;$('#tabs').style.display=h?'none':'';$('#nh').className=h?'':'on';$('#ny').className=h=='#you'?'on':'';$('#nc').className=h=='#cart'?'on':'';if(D){if(h=='#you')you();if(h=='#cart')showCart()}}
+addEventListener('hashchange',()=>{closeM();mark();scrollTo(0,0)});mark();badge();
+</script>
+</body></html>
